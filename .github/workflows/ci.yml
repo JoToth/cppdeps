@@ -13,7 +13,6 @@ jobs:
         run: cmake -S . -B build -G Ninja -DBUILD_TESTING=ON
       - name: Test
         run: ctest --test-dir build --output-on-failure
-
   msys2-ucrt64:
     runs-on: windows-latest
     defaults:
@@ -42,9 +41,8 @@ jobs:
         run: cmake -S . -B build -G Ninja -DBUILD_TESTING=ON
       - name: Test
         run: |
-          compiler="$(command -v g++)"
-          [[ "$compiler" == *.exe ]] || compiler="${compiler}.exe"
-          export CXX="$(cygpath -m "$compiler")"
+          export CC="$(cygpath -m "$(command -v gcc)")"
+          export CXX="$(cygpath -m "$(command -v g++)")"
           echo "Using C++ compiler: $CXX"
           "$CXX" --version
           ctest --test-dir build --output-on-failure
