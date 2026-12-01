@@ -82,5 +82,9 @@ if(PROJECT_IS_TOP_LEVEL
     COMMAND "${CMAKE_COMMAND}"
       -P "${CMAKE_CURRENT_LIST_DIR}/tests/isolated_config_artifacts_contract.cmake"
   )
+  add_test(NAME cppdeps_bootstrap_isolated_consumer
+    COMMAND "${CMAKE_COMMAND}"
+      -P "${CMAKE_CURRENT_LIST_DIR}/tests/bootstrap_isolated_consumer.cmake"
+  )
   set_tests_properties(cppdeps_conflict_fail PROPERTIES WILL_FAIL TRUE)
 endif()
