@@ -3,6 +3,16 @@
 cmake_minimum_required(VERSION 3.20)
 include("${CMAKE_CURRENT_LIST_DIR}/git_helpers.cmake")
 get_filename_component(_root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+
+# The synthetic Git tags below test tag selection and cache refresh. The
+# installed module version is independent of those test-fixture tag names.
+file(STRINGS "${_root}/cmake/CppDeps.cmake" _version_line
+  REGEX "^set\\(CPPDEPS_VERSION \"[^\"]+\"\\)$")
+if(NOT _version_line MATCHES "^set\\(CPPDEPS_VERSION \"([^\"]+)\"\\)$")
+  message(FATAL_ERROR "Could not determine expected CPPDEPS_VERSION from module")
+endif()
+set(_expected_version "${CMAKE_MATCH_1}")
+
 set(_work "${CMAKE_CURRENT_BINARY_DIR}/tmp/bootstrap_fetch_integration")
 set(_repo "${_work}/repo")
 set(_consumer "${_work}/consumer")
@@ -19,10 +29,8 @@ cppdeps_test_run_git("${_repo}" add .)
 cppdeps_test_run_git("${_repo}" commit -m initial)
 cppdeps_test_run_git("${_repo}" tag v1.0.4)
 cppdeps_test_run_git("${_repo}" tag v2.0.0-rc1)
-
 file(TO_CMAKE_PATH "${_root}/bootstrap/cppdeps-bootstrap.cmake" _bootstrap_path)
-file(WRITE "${_consumer}/CMakeLists.txt" "cmake_minimum_required(VERSION 3.20)\nproject(cppdeps_consumer LANGUAGES NONE)\ninclude(\"${_bootstrap_path}\")\nif(NOT COMMAND cppdeps_add)\n  message(FATAL_ERROR \"cppdeps_add not exported\")\nendif()\nif(NOT CPPDEPS_VERSION STREQUAL \"1.0.4\")\n  message(FATAL_ERROR \"CPPDEPS_VERSION not exported: '\${CPPDEPS_VERSION}'\")\nendif()\n")
-
+file(WRITE "${_consumer}/CMakeLists.txt" "cmake_minimum_required(VERSION 3.20)\nproject(cppdeps_consumer LANGUAGES NONE)\ninclude(\"${_bootstrap_path}\")\nif(NOT COMMAND cppdeps_add)\n  message(FATAL_ERROR \"cppdeps_add not exported\")\nendif()\nif(NOT CPPDEPS_VERSION STREQUAL \"${_expected_version}\")\n  message(FATAL_ERROR \"CPPDEPS_VERSION not exported: '\${CPPDEPS_VERSION}'\")\nendif()\n")
 function(_configure)
   set(_generator_args)
   if(DEFINED CPPDEPS_TEST_GENERATOR AND NOT CPPDEPS_TEST_GENERATOR STREQUAL "")
@@ -37,7 +45,6 @@ function(_configure)
     message(FATAL_ERROR "FetchContent consumer configure failed:\n${out}\n${err}")
   endif()
 endfunction()
-
 _configure()
 file(STRINGS "${_build}/CMakeCache.txt" tag_line REGEX "^CPPDEPS_BOOTSTRAP_RESOLVED_TAG:")
 if(NOT tag_line MATCHES "=v1.0.4$")

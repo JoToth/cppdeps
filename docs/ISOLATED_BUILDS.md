@@ -29,8 +29,8 @@ target_link_libraries(my_exe PRIVATE example::example)
 ```
 
 `ARTIFACT` refers to a relative path under the dependency's **isolated install
-prefix**, or an absolute path. It is mandatory when `PROVIDES` is present in
-isolated mode. `INCLUDE_DIRS` paths are also relative to the install prefix
+prefix**, or an absolute path. When `PROVIDES` is present, one of `ARTIFACT`, `ARTIFACTS` or
+`CONFIG_ARTIFACTS` is required. `INCLUDE_DIRS` paths are also relative to the install prefix
 unless absolute. For portability, choose the correct artifact filename for the
 platform/toolchain.
 
