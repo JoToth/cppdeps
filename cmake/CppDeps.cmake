@@ -1,4 +1,4 @@
-# CppDeps v1.0.4
+# CppDeps v1.1.0
 # A small source dependency framework for CMake.
 #
 # Public API:
@@ -35,7 +35,7 @@ include_guard(GLOBAL)
 
 cmake_minimum_required(VERSION 3.20)
 
-set(CPPDEPS_VERSION "1.0.4")
+set(CPPDEPS_VERSION "1.1.0")
 
 if(NOT DEFINED CPPDEPS_ROOT)
   set(CPPDEPS_ROOT "${CMAKE_BINARY_DIR}/_cppdeps" CACHE PATH "CppDeps working directory")

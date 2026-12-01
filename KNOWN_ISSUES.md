@@ -1,9 +1,10 @@
-# Known Issues and Limitations — CppDeps v1.0.4 (Release Candidate)
+# Known Issues and Limitations — CppDeps v1.1.0
 
-This document describes known limitations and release-verification gaps in the
-v1.0.4 release candidate. A potential risk or untested scenario is **not** a
-confirmed failure. The bootstrapper branch does not attempt to redesign
-transitive dependency resolution or isolated CMake builds.
+This document describes known limitations and verification boundaries for
+CppDeps v1.1.0. A potential risk or untested scenario is **not** a confirmed
+failure. Independent isolated dependency builds are available as an
+**experimental, opt-in** feature; they do not implement automatic recursive
+dependency resolution or guarantee simultaneous multi-version safety.
 
 ## 1. Recursive / nested CppDeps use
 
@@ -33,29 +34,27 @@ singleton guarantee if nested projects load different copies of CppDeps.
   CMake configure is **not supported by the current v1 conflict model**.
 - Nested projects that load different CppDeps source trees/versions have not
   been verified for safe shared registry, module API, or target interactions.
-- Distinct CMake configurations (e.g. independently built libraries) may avoid
-  some CMake-level collisions, but this release does not implement or validate
-  an isolated-build dependency mode.
+- `ISOLATED` / `BUILD ISOLATED` runs dependencies in separate build trees,
+  reducing shared CMake configuration collisions. This does **not** permit
+  duplicate dependency identities within one CppDeps registry or guarantee
+  binary-level multi-version compatibility.
 - `PRIVATE` in `target_link_libraries()` does not guarantee binary symbol
   isolation for static libraries. This is a separate C++/linker concern, not a
   claimed CppDeps bug.
 
 ### Workarounds / guidance
 
-For v1.0.4, avoid duplicate dependency names within a single CMake configure,
-keep nested dependency selections compatible where possible, and verify the
-final link when multiple revisions are involved. Do not assume automatic
-multi-version isolation. Consider a dedicated future issue for scoped
-dependency identities, nested integration tests, and optional isolated builds.
+Avoid duplicate dependency names within a single CppDeps registry. Keep
+nested dependency selections compatible and verify final linking when multiple
+revisions or third-party static libraries are involved. Use isolated builds
+when separate configure/build/install environments are needed, but do not assume
+automatic multi-version isolation.
 
-**Planned improvements:** Dependency graphs and transitive requirements, isolated
-CMake builds, and multiple-version support with internal target names are already
-listed in the project README roadmap. These are planned v1.x / v2 capabilities,
-not newly discovered regressions, and remain outside the scope of the v1.0.4
-bootstrapper release.
+**Planned improvements:** dependency graphs, transitive requirements, scoped
+dependency identities, automatic artifact discovery and cross-toolchain
+verification remain separate future work.
 
-**Status:** architectural limitation / incomplete test coverage; intentionally
-out of scope for the bootstrapper release.
+**Status:** architectural limitations; not automatically fixed by isolation.
 
 ## 2. Bootstrap version selection and refresh
 
@@ -92,9 +91,10 @@ older tag works with the latest bootstrap script.
 
 ## 4. Checks before use
 
-The 11 existing CTest cases passed on Linux during release preparation.
-This does not establish compatibility with every platform or recursive dependency
-graph. Before use, verify:
+The 19-test CTest suite passed in the v1.1.0 preparation cycle on Linux
+and MSYS2 UCRT64, including a bootstrapped isolated consumer smoke test.
+This does not establish compatibility with every toolchain, recursive dependency
+graph, or cross-compilation scenario. Before use, verify:
 
 - The bootstrap script is available at the configured HTTPS URL.
 - The selected CppDeps release contains the expected internal entry point
@@ -102,7 +102,30 @@ graph. Before use, verify:
 - A fresh consumer project configures successfully with the intended CppDeps
   version in your target environment.
 
-Windows/MSYS2 has not been verified for this release candidate and is not a
-release prerequisite for the Linux-focused workflow.
+MSYS2 UCRT64 is used as a portability regression environment; native
+MSVC/Visual Studio integration is not a separately validated target.
 
 **Status:** recommended consumer verification; no confirmed defect implied.
+
+## 5. Experimental isolated builds
+
+- Isolated dependencies configure, build and install at **build time** via
+  `ExternalProject`, not during the consumer's configure step.
+- Consumers must explicitly declare target-to-artifact mappings using `ARTIFACT`,
+  `ARTIFACTS`, or `CONFIG_ARTIFACTS`; automatic artifact discovery is not provided.
+- Configuration-specific artifacts require a complete mapping for the consumer's
+  active configurations. A custom name such as `ASan` does not automatically
+  enable matching compiler or linker instrumentation.
+- Static-library transitive link requirements and ABI compatibility are not
+  inferred; dependency authors and consumers must supply compatible builds and
+  link all required libraries.
+- Cross-compilation toolchains, package-config discovery, and unusual
+  multi-config build/install layouts need additional integration testing.
+- CppDeps' own internal CTest suite is restricted to standalone top-level builds.
+  This does not imply that arbitrary third-party in-tree subprojects suppress
+  their own tests.
+
+See [docs/ISOLATED_BUILDS.md](docs/ISOLATED_BUILDS.md) for the public contract
+and explicit configuration examples.
+
+**Status:** experimental, opt-in functionality with known integration limits.

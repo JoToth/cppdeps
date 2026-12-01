@@ -12,9 +12,9 @@ It is intentionally not a full Conan/vcpkg replacement. The goal of v1.0 is narr
 
 ## Status
 
-Version: **v1.0.4**
+Version: **v1.1.0**
 
-This repo is GitHub-ready and usable as a starting point. The v1 conflict policy is intentionally strict: duplicate dependency declarations fail.
+CppDeps v1.1.0 adds **experimental, opt-in isolated dependency builds** while preserving the original in-tree default. The v1 conflict policy remains strict: duplicate dependency declarations fail.
 
 ## Requirements
 
@@ -40,6 +40,7 @@ file(DOWNLOAD
   "${CMAKE_BINARY_DIR}/_cppdeps/cppdeps-bootstrap.cmake"
   TLS_VERIFY ON
 )
+
 include("${CMAKE_BINARY_DIR}/_cppdeps/cppdeps-bootstrap.cmake")
 ```
 
@@ -51,7 +52,7 @@ set `CPPDEPS_BOOTSTRAP_REFRESH_TAG=ON` to check for a newer release.
 To pin a specific version, branch, or commit:
 
 ```cmake
-set(CPPDEPS_BOOTSTRAP_GIT_TAG "v1.0.4" CACHE STRING "" FORCE)
+set(CPPDEPS_BOOTSTRAP_GIT_TAG "v1.1.0" CACHE STRING "" FORCE)
 ```
 
 To use a fork or an internal mirror:
@@ -288,6 +289,37 @@ cppdeps_add(
 
 Checkout only.
 
+### `ISOLATED` (experimental)
+
+Separate dependency configure/build/install through CMake `ExternalProject`,
+without changing the default in-tree integration. Use `ISOLATED` (or `BUILD ISOLATED`);
+a custom `CONFIGURE_COMMAND`, `BUILD_COMMAND`, or `INSTALL_COMMAND` also
+selects isolated mode.
+
+```cmake
+cppdeps_add(
+  NAME example
+  GIT_REPOSITORY https://example.invalid/example.git
+  TAG v1.0
+  ISOLATED
+  PROVIDES example::core example::utils
+  ARTIFACTS
+    example::core=lib/libcore.a
+    example::utils=lib/libutils.a
+  INCLUDE_DIRS include
+)
+cppdeps_install_all()
+```
+
+The legacy one-target `ARTIFACT` remains available. For arbitrary active CMake
+configurations, `CONFIG_ARTIFACTS` supports explicit `config:target=path` mappings
+(including custom names such as `Coverage` or `ASan`). Artifact locations must
+match what the isolated dependency really installs; this does not automatically
+resolve transitive static-link dependencies or ensure ABI compatibility.
+
+See [isolated build documentation](docs/ISOLATED_BUILDS.md) for configuration
+examples, custom commands, validation rules, and known limitations.
+
 ## Conflict policy
 
 v1 supports only:
@@ -314,13 +346,15 @@ cppdeps::fmt__v9
 
 ## Design philosophy
 
-CppDeps v1 follows this pipeline:
+CppDeps v1 follows the resolve/lock/checkout pipeline and then exposes targets
+through the default in-tree mode or an explicit isolated build:
 
 ```text
-manifest → resolve → lock → checkout → add_subdirectory/header-only → targets
+manifest → resolve → lock → checkout → in-tree / isolated build → targets
 ```
 
-It does not try to guess arbitrary build systems. If a package is not a clean CMake project, it should eventually have a recipe.
+Non-CMake dependencies can use explicit isolated build-phase commands.
+Automatic package recipes and transitive dependency resolution are future work.
 
 ## Roadmap
 
@@ -329,7 +363,7 @@ Potential v1.x / v2 items:
 - dependency graph and transitive requirements,
 - package recipes,
 - CMake contract function such as `cppdeps_describe()`,
-- `CMAKE_INSTALL` isolated build mode,
+- broader isolated-build integration (toolchains, transitive link closure and artifact discovery),
 - generated graph output,
 - better semver constraints,
 - multiple-version mode with internal target names,
