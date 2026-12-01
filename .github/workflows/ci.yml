@@ -31,11 +31,12 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
       - name: Verify UCRT64 toolchain
         run: |
-          command -v cmake
-          command -v ninja
-          command -v gcc
-          command -v g++
+          echo "MSYSTEM=$MSYSTEM"
+          for tool in cmake ninja gcc g++; do
+            command -v "$tool" || exit 1
+          done
           g++ --version
+          cmake --version
       - name: Configure
         run: cmake -S . -B build -G Ninja -DBUILD_TESTING=ON
       - name: Test

@@ -63,8 +63,8 @@ underlying `ExternalProject` supports `<SOURCE_DIR>`, `<BINARY_DIR>`, and
   or transitive static-link dependencies.
 - A custom, non-CMake source requires a `BUILD_COMMAND`; absent configure or
   install commands become no-ops.
-- Multi-config builds, cross-compilation toolchains and package-config based
-  discovery need additional integration testing before production use.
+- Configuration-specific builds are tested with Ninja Multi-Config on Linux;
+  cross-compilation toolchains and package-config discovery remain experimental.
 - The top-level CMake tests remain independent from isolated dependency tests.
 - Dependency Git resolution, checkout and lockfile behavior are unchanged.
 
@@ -87,7 +87,7 @@ before the isolated build has installed headers.
 Declared artifacts must actually be produced by the isolated build/install
 commands. CppDeps does not create library files, infer transitive dependencies,
 or independently validate ABI compatibility. Per-configuration artifact
-locations remain future work.
+locations can be declared explicitly through `CONFIG_ARTIFACTS`.
 
 ## Multiple imported libraries from one isolated build
 
@@ -121,4 +121,48 @@ same isolated build. `INCLUDE_DIRS` is shared across all provided targets.
 Each imported library is currently of type `UNKNOWN IMPORTED`; CppDeps does
 not infer inter-library link dependencies. Consumers must explicitly link all
 required libraries in an appropriate order. Artifact filenames are toolchain-
-specific, and multi-config locations remain unsupported.
+specific.
+
+## Arbitrary configuration-specific artifact locations
+
+`CONFIG_ARTIFACTS` describes a *complete*, explicit artifact matrix for the
+consumer project's configurations. It accepts `config:target=path` entries,
+where configuration names are **not restricted** to `Debug` or `Release`.
+For example, `ASan`, `Coverage`, `Profiling` or `CustomOptimized` are valid.
+
+```cmake
+cppdeps_add(
+  NAME example
+  GIT_REPOSITORY https://example.invalid/example.git
+  TAG v1.0
+  ISOLATED
+  PROVIDES example::core example::utils
+  CONFIG_ARTIFACTS
+    "ASan:example::core=lib/<CONFIG>/libcore.a"
+    "ASan:example::utils=lib/<CONFIG>/libutils.a"
+    "Coverage:example::core=lib/<CONFIG>/libcore.a"
+    "Coverage:example::utils=lib/<CONFIG>/libutils.a"
+  INCLUDE_DIRS include
+)
+```
+
+- Configure Ninja Multi-Config consumers with
+  `-DCMAKE_CONFIGURATION_TYPES='ASan;Coverage'`, or configure a single-config
+  generator with `-DCMAKE_BUILD_TYPE=ASan`.
+- Every `PROVIDES` target must have **one artifact per active configuration**.
+  Missing/duplicate mappings, unknown targets, unknown configurations and
+  repeated artifact paths are errors. Configuration names are case-insensitive
+  for matching CMake's `IMPORTED_LOCATION_<CONFIG>` property names.
+- `<CONFIG>` inside a path is replaced with the configuration name from its
+  mapping. Other isolated path placeholders remain supported.
+- `CONFIG_ARTIFACTS` is mutually exclusive with `ARTIFACT` and `ARTIFACTS`.
+  The original API continues to work unchanged when `CONFIG_ARTIFACTS` is absent.
+- CppDeps populates `IMPORTED_CONFIGURATIONS` and
+  `IMPORTED_LOCATION_<CONFIG>` for each imported target and declares its
+  artifact paths as `ExternalProject` build byproducts.
+- The isolated CMake project must **actually produce and install** the mapped
+  paths for each configuration. This feature does not invent compiler flags or
+  guarantee ABI compatibility; e.g. a configuration named `ASan` does not
+  automatically enable sanitizers.
+- Configuration names are limited to letters, numbers, underscores, dots,
+  plus and minus; names differing only in letter case are rejected.
