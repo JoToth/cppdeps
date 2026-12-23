@@ -12,9 +12,11 @@ It is intentionally not a full Conan/vcpkg replacement. The goal of v1.0 is narr
 
 ## Status
 
-Version: **v1.1.0**
+Version: **v1.2.1**
 
-CppDeps v1.1.0 adds **experimental, opt-in isolated dependency builds** while preserving the original in-tree default. The v1 conflict policy remains strict: duplicate active dependency declarations fail.
+CppDeps v1.2.1 fixes stale locks when a dependency's declared version
+controls another dependency's `WHEN` condition. Isolated builds remain
+experimental and opt-in. The default build mode is still in-tree.
 
 ## Requirements
 
@@ -52,7 +54,7 @@ set `CPPDEPS_BOOTSTRAP_REFRESH_TAG=ON` to check for a newer release.
 To pin a specific version, branch, or commit:
 
 ```cmake
-set(CPPDEPS_BOOTSTRAP_GIT_TAG "v1.1.0" CACHE STRING "" FORCE)
+set(CPPDEPS_BOOTSTRAP_GIT_TAG "v1.2.1" CACHE STRING "" FORCE)
 ```
 
 To use a fork or an internal mirror:
@@ -219,10 +221,12 @@ Two active declarations for one name or a cycle of conditions cause an error.
   CLI overrides, source overrides and locked commits do not change this metadata.
   The same operators use numeric comparison for ordinary variables, e.g.
   `WHEN CMAKE_CXX_STANDARD >= 20`.
-- Conditional entries record a selector fingerprint in the lockfile. A changed
+- Conditional entries and dependencies referenced by `.version` record a
+  selector fingerprint in the lockfile. A changed
   selection or missing fingerprint triggers fresh resolution in normal mode.
   Strict and offline modes require a matching lock. Regenerate the lock in
   normal mode after introducing a condition or switching alternatives.
+  When upgrading from v1.2.0, see the [lockfile migration notes](docs/ReleaseNotes/RELEASE_NOTES_v1.2.1.md).
 
 ## Selectors
 

@@ -1,14 +1,15 @@
 cmake_minimum_required(VERSION 3.20)
-project(CppDeps VERSION 1.2.0 LANGUAGES NONE)
+project(CppDeps VERSION 1.2.1 LANGUAGES NONE)
 
-if(PROJECT_IS_TOP_LEVEL
-   AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   include(CTest)
 endif()
 
-if(PROJECT_IS_TOP_LEVEL
-   AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR
    AND BUILD_TESTING)
+  add_test(NAME cppdeps_when_version_lock
+    COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/tests/when_version_lock.cmake
+  )
   add_test(NAME cppdeps_when_target COMMAND ${CMAKE_COMMAND}
     -S ${CMAKE_CURRENT_LIST_DIR}/tests/when_target -B ${CMAKE_CURRENT_BINARY_DIR}/tmp/when_target
     -DBUILD_TESTING=ON)
@@ -32,7 +33,8 @@ if(PROJECT_IS_TOP_LEVEL
     COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/tests/path_normalization.cmake
   )
   add_test(NAME cppdeps_remote_bootstrap
-    COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/tests/remote_bootstrap.cmake
+    COMMAND ${CMAKE_COMMAND} "-DEXPECTED_VERSION=${PROJECT_VERSION}"
+      -P ${CMAKE_CURRENT_LIST_DIR}/tests/remote_bootstrap.cmake
   )
   add_test(NAME cppdeps_bootstrap_latest_tag
     COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/tests/bootstrap_latest_tag.cmake

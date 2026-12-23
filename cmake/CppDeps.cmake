@@ -1,4 +1,4 @@
-# CppDeps v1.2.0
+# CppDeps v1.2.1
 # A small source dependency framework for CMake.
 #
 # Public API:
@@ -37,7 +37,7 @@ include_guard(GLOBAL)
 
 cmake_minimum_required(VERSION 3.20)
 
-set(CPPDEPS_VERSION "1.1.0")
+set(CPPDEPS_VERSION "1.2.1")
 
 if(NOT DEFINED CPPDEPS_ROOT)
   set(CPPDEPS_ROOT "${CMAKE_BINARY_DIR}/_cppdeps" CACHE PATH "CppDeps working directory")
@@ -240,6 +240,9 @@ function(_cppdeps_when_atom _out)
   if(_lhs MATCHES "^(.+)[.](enabled|declared|version)$")
     set(_property "${CMAKE_MATCH_2}")
     if(_property STREQUAL "version")
+      # Record the reference before finalization, regardless of declaration order.
+      # Otherwise a stale lock can pin a different version than WHEN evaluated.
+      set_property(GLOBAL PROPERTY "CPPDEPS_VERSION_INPUT_${CMAKE_MATCH_1}" TRUE)
       if(NOT _size EQUAL 3)
         _cppdeps_fatal("WHEN ${_lhs} requires a comparison and a version")
       endif()
@@ -543,8 +546,9 @@ function(_cppdeps_register id)
 
   _cppdeps_norm_name(norm "${DEP_NAME}")
   get_property(conditional GLOBAL PROPERTY "CPPDEPS_CONDITIONAL_${DEP_NAME}")
+  get_property(version_input GLOBAL PROPERTY "CPPDEPS_VERSION_INPUT_${DEP_NAME}")
   set(choice "")
-  if(conditional)
+  if(conditional OR version_input)
     string(SHA256 choice "${DEP_TAG}|${DEP_BRANCH}|${DEP_COMMIT}|${DEP_HEAD_OF_BRANCH}|${DEP_TAG_REGEX}|${DEP_HIGHEST_TAG}|${DEP_SORT}|${DEP_VERSION}")
   endif()
   set_property(GLOBAL PROPERTY "CPPDEPS_${norm}_CHOICE" "${choice}")

@@ -1,7 +1,7 @@
-# Known Issues and Limitations — CppDeps v1.1.0
+# Known Issues and Limitations — CppDeps v1.2.1
 
 This document describes known limitations and verification boundaries for
-CppDeps v1.1.0. A potential risk or untested scenario is **not** a confirmed
+CppDeps v1.2.1. A potential risk or untested scenario is **not** a confirmed
 failure. Independent isolated dependency builds are available as an
 **experimental, opt-in** feature; they do not implement automatic recursive
 dependency resolution or guarantee simultaneous multi-version safety.
@@ -16,7 +16,7 @@ project) without an observed dependency-version collision so far. This is
 multiple versions of the same library are supported.
 
 The current dependency manager maintains a build-wide global registry
-(`CPPDEPS_DEPS`) and rejects duplicate dependency names (`cppdeps_add()` uses
+(`CPPDEPS_DEPS`) and rejects duplicate active dependency names (`cppdeps_add()` uses
 an explicit **FAIL** conflict policy). Its default CMake integration adds
 sources to the current configuration using `add_subdirectory()`; this shares
 CMake target names and relevant configuration state.
@@ -28,7 +28,7 @@ singleton guarantee if nested projects load different copies of CppDeps.
 ### Known limitations / unverified cases
 
 - A nested project may declare a dependency name already registered by a parent
-  or sibling. The current implementation deliberately errors on duplicates,
+  or sibling. The current implementation deliberately errors on active duplicates,
   even if the declarations happen to refer to the same revision.
 - Building two different revisions of a dependency under a shared name in one
   CMake configure is **not supported by the current v1 conflict model**.
@@ -44,7 +44,7 @@ singleton guarantee if nested projects load different copies of CppDeps.
 
 ### Workarounds / guidance
 
-Avoid duplicate dependency names within a single CppDeps registry. Keep
+Use mutually exclusive `WHEN` conditions for alternatives with the same name. Keep
 nested dependency selections compatible and verify final linking when multiple
 revisions or third-party static libraries are involved. Use isolated builds
 when separate configure/build/install environments are needed, but do not assume
@@ -89,12 +89,19 @@ older tag works with the latest bootstrap script.
 
 **Status:** bootstrap compatibility and reproducibility limitations.
 
-## 4. Checks before use
+## 4. Version comparisons and existing locks
 
-The 19-test CTest suite passed in the v1.1.0 preparation cycle on Linux
-and MSYS2 UCRT64, including a bootstrapped isolated consumer smoke test.
-This does not establish compatibility with every toolchain, recursive dependency
-graph, or cross-compilation scenario. Before use, verify:
+A v1.2.0 lock may lack a selector fingerprint for an unconditional dependency
+referenced by `WHEN name.version`. Regenerate affected locks in normal mode
+before strict or offline use. For floating selectors, review any new commits
+before accepting the lock. See the [upgrade notes](docs/ReleaseNotes/RELEASE_NOTES_v1.2.1.md).
+
+Conditions use declared versions. CppDeps cannot verify that a local source
+override, CLI override or floating revision implements the declared version.
+
+## 5. Checks before use
+
+Verify the following in your target environment.
 
 - The bootstrap script is available at the configured HTTPS URL.
 - The selected CppDeps release contains the expected internal entry point
@@ -107,7 +114,7 @@ MSVC/Visual Studio integration is not a separately validated target.
 
 **Status:** recommended consumer verification; no confirmed defect implied.
 
-## 5. Experimental isolated builds
+## 6. Experimental isolated builds
 
 - Isolated dependencies configure, build and install at **build time** via
   `ExternalProject`, not during the consumer's configure step.

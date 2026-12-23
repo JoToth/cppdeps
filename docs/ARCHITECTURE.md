@@ -3,7 +3,7 @@
 CppDeps v1 uses a deliberately small pipeline:
 
 ```text
-manifest -> resolve -> lock -> checkout -> make available
+manifest -> select -> resolve -> lock -> checkout -> make available
 ```
 
 ## Manifest
@@ -18,6 +18,13 @@ The manifest describes:
 - expected CMake targets,
 - build mode,
 - CMake options to forward.
+
+## Select
+
+CppDeps records version references while parsing `WHEN` expressions. After
+collecting the manifest it evaluates dependency references and registers
+active declarations in their original order. Forward and backward references
+therefore use the same lock checks.
 
 ## Resolve
 
@@ -37,7 +44,10 @@ Floating selectors:
 
 ## Lock
 
-Resolved commits are written to `deps.lock.cmake`.
+Resolved Git commits are written to `deps.lock.cmake`. Conditional names
+and dependencies referenced by `.version` also store a selector fingerprint.
+Missing or changed fingerprints trigger a new resolution in normal mode
+and an error in strict or offline mode.
 
 The lockfile is intentionally CMake syntax so it can be inspected and included later if needed.
 
@@ -58,17 +68,12 @@ v1 supports:
 - `CMAKE_ADD_SUBDIRECTORY`
 - `HEADER_ONLY`
 - `NONE`
+- [`ISOLATED`](ISOLATED_BUILDS.md)
 
 The default is `CMAKE_ADD_SUBDIRECTORY`.
 
 ## Deliberate limitations
 
-v1.0 does not solve:
-
-- transitive dependency graph resolution,
-- multiple versions of the same dependency,
-- binary caching,
-- non-CMake build systems,
-- semver constraint solving.
-
-These are future framework layers, not v1 requirements.
+CppDeps selects among explicit declarations. Transitive version solving,
+simultaneous active versions of one name and binary caching remain outside
+this pipeline.

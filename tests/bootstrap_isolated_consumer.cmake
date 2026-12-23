@@ -21,8 +21,8 @@ file(WRITE "${work}/consumer/main.cpp" "int alpha(); int beta(); int main(){retu
 
 # A local Git remote exercises the public standalone bootstrapper's FetchContent
 # path, without requiring internet access or relying on a published CppDeps tag.
-file(COPY "${root}/bootstrap" "${root}/cmake" DESTINATION "${work}/local_repo")
-file(COPY_FILE "${root}/CMakeLists.txt" "${work}/local_repo/CMakeLists.txt")
+file(COPY "${root}/bootstrap" "${root}/cmake" "${root}/CMakeLists.txt"
+  DESTINATION "${work}/local_repo")
 function(run_git)
   execute_process(COMMAND git -C "${work}/local_repo" ${ARGN}
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
