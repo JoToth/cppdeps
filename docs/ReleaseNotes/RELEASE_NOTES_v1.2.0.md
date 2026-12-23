@@ -1,7 +1,5 @@
 # CppDeps v1.2.0 — Conditional dependencies
 
-Draft for the next release.
-
 Keep production and test dependencies together in one manifest. With CTest
 configured before the manifest, this declaration follows `BUILD_TESTING`.
 
