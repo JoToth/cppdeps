@@ -145,8 +145,11 @@ to `core.version` even when the experimental option is on.
 | Missing numeric version | Supply VERSION or use a numeric tag. |
 | Strict or offline lock mismatch | Regenerate the lock in normal mode using the desired options and `WRITE_LOCKFILE`. |
 
-Only active Git dependencies enter a newly written lockfile. A conditional
-selector fingerprint prevents reuse of a stale choice when switching alternatives.
+Only active Git dependencies enter a newly written lockfile. CppDeps records
+a selector fingerprint for each conditional name and each dependency referenced
+by `.version`. For example, changing an unconditional core tag from v1 to v2
+also invalidates its old lock when `adapter` tests `core.version`. References
+to `.enabled` or `.declared` alone do not add fingerprints.
 A missing or changed fingerprint triggers fresh resolution in normal mode.
 An existing repository mismatch can require a fresh lockfile. See the
 [selection pipeline](ARCHITECTURE.md) and [regression cases](../tests/when.cmake).
