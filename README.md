@@ -14,7 +14,7 @@ It is intentionally not a full Conan/vcpkg replacement. The goal of v1.0 is narr
 
 Version: **v1.1.0**
 
-CppDeps v1.1.0 adds **experimental, opt-in isolated dependency builds** while preserving the original in-tree default. The v1 conflict policy remains strict: duplicate dependency declarations fail.
+CppDeps v1.1.0 adds **experimental, opt-in isolated dependency builds** while preserving the original in-tree default. The v1 conflict policy remains strict: duplicate active dependency declarations fail.
 
 ## Requirements
 
@@ -170,6 +170,59 @@ build/
     build/fmt/
   deps.lock.cmake
 ```
+
+## Conditional dependencies
+
+See the [conditional dependency guide](docs/CONDITIONAL_DEPENDENCIES.md) for examples and troubleshooting.
+
+Put `WHEN` last in a declaration. Use separate tokens for operands and operators.
+Set project options before including your manifest.
+
+```cmake
+include(CTest)
+cppdeps_add(NAME googletest GIT_REPOSITORY https://github.com/google/googletest.git
+  TAG v1.16.0 WHEN BUILD_TESTING)
+
+# The reference to fmt works even though fmt is declared later.
+cppdeps_add(NAME adapter GIT_REPOSITORY "${adapter_repo}"
+  TAG v1.8.0 WHEN fmt.version < 11.0.0)
+cppdeps_add(NAME adapter GIT_REPOSITORY "${adapter_repo}"
+  TAG v2.1.0 WHEN fmt.version >= 11.0.0)
+cppdeps_add(NAME fmt GIT_REPOSITORY https://github.com/fmtlib/fmt.git
+  TAG 11.1.4)
+cppdeps_install_all()
+```
+
+Set `adapter_repo` to the URL of a repository with these example tags.
+Declare all alternatives before resolving. CppDeps validates declaration syntax
+even for inactive entries. Only active entries participate in Git resolution,
+checkout, builds and lockfile output. Active entries retain declaration order.
+Two active declarations for one name or a cycle of conditions cause an error.
+
+- Native CMake predicates are captured at `cppdeps_add()` time. Examples include
+  `WHEN DEFINED CACHE{FEATURE}`, `WHEN TARGET mylib` and `WHEN WIN32 AND NOT BUILD_TESTING`.
+  An OFF cache entry is still defined. Read target properties or call a helper
+  first and pass its output variable to `WHEN`. Generator expressions are unsupported.
+- Use `AND`, `OR`, `NOT` and parentheses with CMake precedence. Quote-sensitive
+  expressions, empty strings, lists and tokens that are also logical operators
+  should be evaluated in a separate CMake `if()` first.
+- `name.declared` tests whether a declaration exists, including inactive ones.
+  `name.enabled` tests whether one is active. Unknown names fail for
+  `.enabled` and `.version`. Every comparison with an inactive version is false,
+  including `!=`. All references are checked, even inside a false AND branch.
+- Compare `name.version` with a numeric literal using `< <= == != >= >`.
+  CppDeps reads one to four numeric components from a tag such as `v1.10.0`
+  or `1.10`. For a commit, branch or other tag, provide explicit metadata,
+  e.g. `COMMIT "${sha}" VERSION 1.10.0`. Keep the Git selector. A conflicting
+  numeric tag and VERSION is an error. Comparison uses CMake version ordering.
+  There is no prerelease ordering or automatic lookup of a floating version.
+  CLI overrides, source overrides and locked commits do not change this metadata.
+  The same operators use numeric comparison for ordinary variables, e.g.
+  `WHEN CMAKE_CXX_STANDARD >= 20`.
+- Conditional entries record a selector fingerprint in the lockfile. A changed
+  selection or missing fingerprint triggers fresh resolution in normal mode.
+  Strict and offline modes require a matching lock. Regenerate the lock in
+  normal mode after introducing a condition or switching alternatives.
 
 ## Selectors
 

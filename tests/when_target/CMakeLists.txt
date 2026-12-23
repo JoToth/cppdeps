@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: BSD-3-Clause
+cmake_minimum_required(VERSION 3.20)
+project(WhenTarget LANGUAGES NONE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/CppDeps.cmake")
+cppdeps_add(NAME early GIT_REPOSITORY invalid BRANCH main WHEN TARGET demo)
+add_library(demo INTERFACE)
+set_property(TARGET demo PROPERTY NEEDS_TESTS ON)
+get_target_property(needs_tests demo NEEDS_TESTS)
+cppdeps_add(NAME late GIT_REPOSITORY x COMMIT 123 WHEN TARGET demo AND needs_tests AND
+  DEFINED CACHE{BUILD_TESTING} AND BUILD_TESTING AND NOT TARGET missing)
+cppdeps_resolve_all()
+get_property(names GLOBAL PROPERTY CPPDEPS_DEPS)
+if(NOT names STREQUAL "late")
+  message(FATAL_ERROR "Unexpected dependencies: ${names}")
+endif()

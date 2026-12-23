@@ -9,6 +9,10 @@ endif()
 if(PROJECT_IS_TOP_LEVEL
    AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR
    AND BUILD_TESTING)
+  add_test(NAME cppdeps_when_target COMMAND ${CMAKE_COMMAND}
+    -S ${CMAKE_CURRENT_LIST_DIR}/tests/when_target -B ${CMAKE_CURRENT_BINARY_DIR}/tmp/when_target
+    -DBUILD_TESTING=ON)
+  add_test(NAME cppdeps_when COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/tests/when.cmake)
   add_test(NAME cppdeps_syntax
     COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/tests/syntax.cmake
   )
