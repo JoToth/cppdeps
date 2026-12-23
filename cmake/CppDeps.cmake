@@ -1,4 +1,4 @@
-# CppDeps v1.1.0
+# CppDeps v1.2.0
 # A small source dependency framework for CMake.
 #
 # Public API:
